@@ -309,6 +309,12 @@
   .grid-2{ display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:start; }
   .grid-2 > .panel{ min-width:0; }
   .grid-2 + .grid-2{ margin-top:18px; }
+  /* coluna "tipo mosaico": cada lado empilha seus próprios painéis com um
+     espaçamento sempre igual, sem depender da altura do painel vizinho
+     (duas .grid-2 em sequência faziam a lacuna variar: colada de um lado,
+     enorme do outro, quando um painel era bem mais alto que o do lado). */
+  .col-stack{ display:flex; flex-direction:column; gap:18px; min-width:0; }
+  .col-stack > .panel{ margin-top:0 !important; }
   .cards-row-4{ grid-template-columns:repeat(4,1fr); }
 
   /* efeitos do dashboard: entrada dos cartões (só na primeira abertura da
@@ -2776,61 +2782,62 @@ function dashboardView(acabouDeAbrir){
     </div>
 
     <div class="grid-2">
-      <div class="panel">
-        <div class="panel-head"><h2>Receitas por classificação</h2><span class="hint">${usandoCompetenciaDash ? `Competência ${monthLabel(dashCompetenciaPeriod)}` : (dashPeriod==="all"?"todo o período":monthLabel(dashPeriod))}</span></div>
-        ${catR.length ? catR.map(c=>`
-          <div class="bar-row">
-            <div class="label" title="${c.nome}">${c.nome}</div>
-            <div class="bar-track"><div class="bar-fill green" style="width:${(c.valor/maxR*100).toFixed(1)}%"></div></div>
-            <div class="bar-val">R$ ${fmtMoney(c.valor)}</div>
-          </div>
-        `).join("") : `<div class="empty-state"><div class="glyph">＋</div><div class="t">Nenhuma receita ainda</div></div>`}
-      </div>
-      <div class="panel">
-        <div class="panel-head"><h2>Despesas por classificação</h2></div>
-        ${catD.length ? (()=>{
-          const fatias = prepararFatiasDonut(catD, 5);
-          const totalD2 = fatias.reduce((a,f)=>a+f.valor,0);
-          const coresDespesa = ["#c94c4c","#d97a72","#e8a49a","#f0c3ba","#f7dbd4","#8a93a3"];
-          return `
-          <div style="display:flex; align-items:center; gap:20px;">
-            ${donutSVG(fatias, coresDespesa)}
-            <div style="display:flex; flex-direction:column; gap:8px; font-size:12px; flex:1; min-width:0;">
-              ${fatias.map((f,i)=>`
-                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-                  <div style="display:flex; align-items:center; gap:7px; min-width:0;">
-                    <span style="width:8px;height:8px;border-radius:2px;background:${coresDespesa[i%coresDespesa.length]}; flex-shrink:0;"></span>
-                    <span style="color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${f.nome}">${f.nome}</span>
-                  </div>
-                  <span class="mono" style="color:var(--ink-soft); flex-shrink:0;">${totalD2>0 ? (f.valor/totalD2*100).toFixed(0) : 0}%</span>
-                </div>
-              `).join("")}
+      <div class="col-stack">
+        <div class="panel">
+          <div class="panel-head"><h2>Receitas por classificação</h2><span class="hint">${usandoCompetenciaDash ? `Competência ${monthLabel(dashCompetenciaPeriod)}` : (dashPeriod==="all"?"todo o período":monthLabel(dashPeriod))}</span></div>
+          ${catR.length ? catR.map(c=>`
+            <div class="bar-row">
+              <div class="label" title="${c.nome}">${c.nome}</div>
+              <div class="bar-track"><div class="bar-fill green" style="width:${(c.valor/maxR*100).toFixed(1)}%"></div></div>
+              <div class="bar-val">R$ ${fmtMoney(c.valor)}</div>
             </div>
-          </div>`;
-        })() : `<div class="empty-state"><div class="glyph">＋</div><div class="t">Nenhuma despesa ainda</div></div>`}
+          `).join("") : `<div class="empty-state"><div class="glyph">＋</div><div class="t">Nenhuma receita ainda</div></div>`}
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Saldo por conta bancária</h2><span class="hint">acumulado</span></div>
+          ${saldoContas.length ? saldoContas.map(c=>`
+            <div class="bar-row">
+              <div class="label" title="${c.nome}">${c.nome}</div>
+              <div class="bar-track"><div class="bar-fill ${c.saldo>=0?'green':'red'}" style="width:${(Math.abs(c.saldo)/maxSaldoConta*100).toFixed(1)}%"></div></div>
+              <div class="bar-val" style="color:${c.saldo>=0?'var(--green)':'var(--red)'}">R$ ${fmtMoney(c.saldo)}</div>
+            </div>
+          `).join("") : `<div class="empty-state"><div class="glyph">🏦</div><div class="t">Nenhum lançamento vinculado a conta</div>Informe a conta bancária nos lançamentos para ver esse resumo.</div>`}
+        </div>
       </div>
-    </div>
-
-    <div class="grid-2">
-      <div class="panel">
-        <div class="panel-head"><h2>Saldo por conta bancária</h2><span class="hint">acumulado</span></div>
-        ${saldoContas.length ? saldoContas.map(c=>`
-          <div class="bar-row">
-            <div class="label" title="${c.nome}">${c.nome}</div>
-            <div class="bar-track"><div class="bar-fill ${c.saldo>=0?'green':'red'}" style="width:${(Math.abs(c.saldo)/maxSaldoConta*100).toFixed(1)}%"></div></div>
-            <div class="bar-val" style="color:${c.saldo>=0?'var(--green)':'var(--red)'}">R$ ${fmtMoney(c.saldo)}</div>
-          </div>
-        `).join("") : `<div class="empty-state"><div class="glyph">🏦</div><div class="t">Nenhum lançamento vinculado a conta</div>Informe a conta bancária nos lançamentos para ver esse resumo.</div>`}
-      </div>
-      <div class="panel">
-        <div class="panel-head"><h2>Top clientes</h2><span class="hint">${usandoCompetenciaDash ? `Competência ${monthLabel(dashCompetenciaPeriod)}` : (dashPeriod==="all"?"todo o período":monthLabel(dashPeriod))}</span></div>
-        ${topClientes.length ? topClientes.map((c,i)=>`
-          <div class="bar-row">
-            <div class="label" title="${c.nome}">${i+1}. ${c.nome}</div>
-            <div class="bar-track"><div class="bar-fill green" style="width:${(c.valor/maxTopCliente*100).toFixed(1)}%"></div></div>
-            <div class="bar-val">R$ ${fmtMoney(c.valor)}</div>
-          </div>
-        `).join("") : `<div class="empty-state"><div class="glyph">🧾</div><div class="t">Nenhuma receita com cliente informado</div></div>`}
+      <div class="col-stack">
+        <div class="panel">
+          <div class="panel-head"><h2>Despesas por classificação</h2></div>
+          ${catD.length ? (()=>{
+            const fatias = prepararFatiasDonut(catD, 5);
+            const totalD2 = fatias.reduce((a,f)=>a+f.valor,0);
+            const coresDespesa = ["#c94c4c","#d97a72","#e8a49a","#f0c3ba","#f7dbd4","#8a93a3"];
+            return `
+            <div style="display:flex; align-items:center; gap:20px;">
+              ${donutSVG(fatias, coresDespesa)}
+              <div style="display:flex; flex-direction:column; gap:8px; font-size:12px; flex:1; min-width:0;">
+                ${fatias.map((f,i)=>`
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                    <div style="display:flex; align-items:center; gap:7px; min-width:0;">
+                      <span style="width:8px;height:8px;border-radius:2px;background:${coresDespesa[i%coresDespesa.length]}; flex-shrink:0;"></span>
+                      <span style="color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${f.nome}">${f.nome}</span>
+                    </div>
+                    <span class="mono" style="color:var(--ink-soft); flex-shrink:0;">${totalD2>0 ? (f.valor/totalD2*100).toFixed(0) : 0}%</span>
+                  </div>
+                `).join("")}
+              </div>
+            </div>`;
+          })() : `<div class="empty-state"><div class="glyph">＋</div><div class="t">Nenhuma despesa ainda</div></div>`}
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Top clientes</h2><span class="hint">${usandoCompetenciaDash ? `Competência ${monthLabel(dashCompetenciaPeriod)}` : (dashPeriod==="all"?"todo o período":monthLabel(dashPeriod))}</span></div>
+          ${topClientes.length ? topClientes.map((c,i)=>`
+            <div class="bar-row">
+              <div class="label" title="${c.nome}">${i+1}. ${c.nome}</div>
+              <div class="bar-track"><div class="bar-fill green" style="width:${(c.valor/maxTopCliente*100).toFixed(1)}%"></div></div>
+              <div class="bar-val">R$ ${fmtMoney(c.valor)}</div>
+            </div>
+          `).join("") : `<div class="empty-state"><div class="glyph">🧾</div><div class="t">Nenhuma receita com cliente informado</div></div>`}
+        </div>
       </div>
     </div>
 
