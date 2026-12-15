@@ -309,6 +309,7 @@
   .grid-2{ display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:start; }
   .grid-2 > .panel{ min-width:0; }
   .grid-2 + .grid-2{ margin-top:18px; }
+  .panel + .grid-2, .grid-2 + .panel{ margin-top:18px; }
   /* coluna "tipo mosaico": cada lado empilha seus próprios painéis com um
      espaçamento sempre igual, sem depender da altura do painel vizinho
      (duas .grid-2 em sequência faziam a lacuna variar: colada de um lado,
