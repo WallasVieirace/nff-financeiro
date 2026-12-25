@@ -75,21 +75,137 @@
   #root{ display:flex; min-height:100vh; }
 
   .sidebar{
-    width:250px;
+    --rail-bg:#eef1f6;
+    width:288px;
     flex-shrink:0;
     background: linear-gradient(180deg, var(--navy-900), var(--navy-950));
     color:#fff;
     display:flex;
-    flex-direction:column;
+    flex-direction:row;
     position:sticky;
     top:0;
     align-self:flex-start;
     height:100vh;
-    overflow-x:hidden;
-    overflow-y:auto;
+    overflow:hidden;
     transition:width .28s cubic-bezier(.22,1,.36,1);
   }
-  .sidebar.collapsed{ width:76px; }
+  .sidebar.collapsed{ width:122px; }
+  /* coluna escura (logo, menu, saldo, rodapé) — é ela que rola; o trilho de
+     ações à direita fica sempre fixo e visível */
+  .sb-main{
+    flex:1; min-width:0; display:flex; flex-direction:column;
+    overflow-y:auto; overflow-x:hidden; position:relative; z-index:1;
+    scrollbar-width:none;
+  }
+  .sb-main::-webkit-scrollbar{ display:none; }
+
+  /* ---------- trilho de ações rápidas ---------- */
+  .sb-rail{
+    width:46px; flex-shrink:0; position:relative; z-index:2;
+    background:var(--rail-bg); color:var(--navy-900);
+    display:flex; flex-direction:column; align-items:center; gap:8px;
+    padding:16px 0 14px;
+    box-shadow:inset 1px 0 0 rgba(13,22,38,.06);
+  }
+  .rail-btn{
+    all:unset; box-sizing:border-box; cursor:pointer; position:relative;
+    width:34px; height:34px; border-radius:10px;
+    display:flex; align-items:center; justify-content:center;
+    color:var(--navy-800); transition:background .15s, color .15s, transform .15s, box-shadow .15s;
+  }
+  .rail-btn svg{ width:17px; height:17px; }
+  .rail-btn:hover{ background:#fff; box-shadow:0 2px 8px -3px rgba(13,22,38,.25); }
+  .rail-btn.open{ background:#fff; box-shadow:0 0 0 1.5px var(--navy-800); }
+  .rail-btn:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+  .rail-btn.primary{ background:var(--gold); color:var(--navy-950); box-shadow:0 6px 14px -6px rgba(201,162,39,.8); }
+  .rail-btn.primary:hover{ transform:translateY(-1px); }
+  .rail-btn.primary.open svg{ transform:rotate(45deg); }
+  .rail-btn.primary svg{ transition:transform .2s; }
+  .rail-sep{ width:20px; height:1px; background:rgba(13,22,38,.12); margin:2px 0; }
+  .rail-badge{
+    position:absolute; top:3px; right:2px; min-width:15px; height:15px; padding:0 4px;
+    border-radius:8px; background:var(--red); color:#fff; font-size:9.5px; font-weight:700;
+    display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 2px var(--rail-bg);
+    font-family:'Inter',sans-serif;
+  }
+  .rail-label{
+    margin-top:auto; writing-mode:vertical-rl; transform:rotate(180deg);
+    font-size:9.5px; font-weight:700; letter-spacing:.24em; text-transform:uppercase;
+    color:rgba(13,22,38,.38); white-space:nowrap; max-height:46vh; overflow:hidden; text-overflow:ellipsis;
+  }
+
+  /* ---------- popovers do trilho (vidro escuro, fora da sidebar pra não serem cortados) ---------- */
+  .rail-pop{
+    position:fixed; z-index:120; width:272px;
+    background:rgba(18,32,59,.94); color:#fff;
+    -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px);
+    border:1px solid rgba(255,255,255,.1); border-radius:16px;
+    box-shadow:0 24px 48px -16px rgba(5,10,20,.55), 0 2px 6px rgba(5,10,20,.25);
+    padding:12px; animation:railPopIn .18s cubic-bezier(.22,1,.36,1);
+  }
+  @keyframes railPopIn{ from{ opacity:0; transform:translateX(-6px) scale(.98); } to{ opacity:1; transform:none; } }
+  @media (prefers-reduced-motion:reduce){ .rail-pop{ animation:none; } }
+  .rp-head{ display:flex; align-items:center; justify-content:space-between; padding:2px 4px 10px; }
+  .rp-title{ font-size:10px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; color:rgba(255,255,255,.45); }
+  .rp-pill{ font-size:10px; font-weight:700; background:var(--gold); color:var(--navy-950); padding:2px 8px; border-radius:20px; }
+  .rp-item{
+    all:unset; box-sizing:border-box; cursor:pointer; width:100%;
+    display:flex; align-items:center; gap:10px; padding:8px; border-radius:11px;
+    transition:background .12s;
+  }
+  .rp-item:hover, .rp-item:focus-visible{ background:rgba(255,255,255,.07); }
+  .rp-ic{ width:30px; height:30px; border-radius:9px; flex-shrink:0; display:flex; align-items:center; justify-content:center; }
+  .rp-ic svg{ width:15px; height:15px; }
+  .rp-ic.green{ background:rgba(28,143,111,.22); color:#6fe3bc; }
+  .rp-ic.red{ background:rgba(201,76,76,.22); color:#f3a3a3; }
+  .rp-ic.gold{ background:rgba(201,162,39,.2); color:#e8c75c; }
+  .rp-ic.blue{ background:rgba(96,140,230,.2); color:#9dbcf5; }
+  .rp-ic.gray{ background:rgba(255,255,255,.08); color:rgba(255,255,255,.7); }
+  .rp-txt{ flex:1; min-width:0; }
+  .rp-t{ font-size:12.5px; font-weight:600; color:#fff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .rp-s{ font-size:10.5px; color:rgba(255,255,255,.5); margin-top:1px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .rp-kbd{ font-family:'IBM Plex Mono',monospace; font-size:10px; color:rgba(255,255,255,.45); border:1px solid rgba(255,255,255,.16); border-radius:5px; padding:1px 5px; }
+  .rp-val{ font-family:'IBM Plex Mono',monospace; font-size:11px; font-weight:600; flex-shrink:0; }
+  .rp-val.green{ color:#6fe3bc; } .rp-val.red{ color:#f3a3a3; }
+  .rp-unread{ width:6px; height:6px; border-radius:50%; background:var(--gold); flex-shrink:0; }
+  .rp-pay{
+    all:unset; cursor:pointer; font-size:10.5px; font-weight:700; color:#6fe3bc;
+    border:1px solid rgba(111,227,188,.35); border-radius:7px; padding:3px 7px; flex-shrink:0;
+  }
+  .rp-pay:hover{ background:rgba(111,227,188,.14); }
+  .rail-pop.wide{ width:348px; }
+  .rp-sum{ display:flex; justify-content:space-between; gap:8px; padding:10px 6px 0; font-size:10.5px; color:rgba(255,255,255,.55); }
+  .rp-sum b{ font-family:'IBM Plex Mono',monospace; font-weight:600; font-size:10.5px; }
+  .rp-side{ display:flex; flex-direction:column; align-items:flex-end; gap:4px; flex-shrink:0; }
+  .rp-link{ white-space:nowrap; }
+  .rp-foot{ display:flex; align-items:center; justify-content:space-between; gap:8px; border-top:1px solid rgba(255,255,255,.08); margin-top:8px; padding:10px 4px 2px; }
+  .rp-link{ all:unset; cursor:pointer; font-size:11.5px; font-weight:600; color:#9dbcf5; }
+  .rp-link:hover{ text-decoration:underline; }
+  .rp-empty{ text-align:center; padding:18px 8px 10px; font-size:12px; color:rgba(255,255,255,.55); }
+  .rp-empty b{ display:block; font-size:22px; margin-bottom:6px; color:#6fe3bc; }
+  .rp-field{ margin:0 4px 10px; }
+  .rp-field label{ display:block; font-size:10.5px; font-weight:600; color:rgba(255,255,255,.5); margin-bottom:5px; }
+  .rp-field select{
+    width:100%; appearance:none; -webkit-appearance:none; cursor:pointer;
+    background:rgba(255,255,255,.07) url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-opacity='.6' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
+    color:#fff; border:1px solid rgba(255,255,255,.12); border-radius:9px; padding:8px 30px 8px 10px; font:inherit; font-size:12.5px;
+  }
+  .rp-field select option{ color:#182338; }
+  .rp-opt{ display:flex; align-items:center; gap:10px; padding:8px; border-radius:11px; cursor:pointer; }
+  .rp-opt:hover{ background:rgba(255,255,255,.06); }
+  .rp-opt input{ position:absolute; opacity:0; pointer-events:none; }
+  .rp-radio{ width:16px; height:16px; border-radius:50%; border:2px solid rgba(255,255,255,.3); flex-shrink:0; margin-left:auto; position:relative; }
+  .rp-opt input:checked ~ .rp-radio{ border-color:var(--gold); }
+  .rp-opt input:checked ~ .rp-radio::after{ content:""; position:absolute; inset:2px; border-radius:50%; background:var(--gold); }
+  .rp-opt input:focus-visible ~ .rp-radio{ outline:2px solid var(--gold); outline-offset:2px; }
+  .rp-cta{
+    all:unset; box-sizing:border-box; cursor:pointer; width:100%; margin-top:10px;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    background:var(--gold); color:var(--navy-950); font-weight:700; font-size:13px;
+    padding:10px; border-radius:11px; transition:filter .15s, transform .15s;
+  }
+  .rp-cta:hover{ filter:brightness(1.06); transform:translateY(-1px); }
+  .rp-cta svg{ width:15px; height:15px; }
   .sidebar::before{
     content:"";
     position:absolute; right:-70px; bottom:-40px; width:340px; height:340px;
@@ -120,17 +236,44 @@
   .sidebar.collapsed .sidebar-tag{ opacity:0; height:0; margin:0; }
 
   .nav{ padding:18px 12px; display:flex; flex-direction:column; gap:2px; flex:1; position:relative; }
+  /* item ativo em "aba": pílula clara que sai do menu e se funde ao trilho de
+     ações, com cantos côncavos em cima e embaixo (estilo tab bar) */
   .nav-rail{
-    position:absolute; left:10px; width:calc(100% - 20px); border-radius:11px;
-    background:rgba(201,162,39,.14); z-index:0; pointer-events:none;
+    position:absolute; left:10px; right:0; border-radius:11px 0 0 11px;
+    background:var(--rail-bg); z-index:0; pointer-events:none;
     transition:top .32s cubic-bezier(.22,1,.36,1), height .32s cubic-bezier(.22,1,.36,1);
+    box-shadow:-6px 0 18px -10px rgba(0,0,0,.5);
   }
+  .nav-rail::before, .nav-rail::after{
+    content:""; position:absolute; right:0; width:12px; height:12px;
+  }
+  .nav-rail::before{ top:-12px; background:radial-gradient(circle at 0 0, transparent 11.5px, var(--rail-bg) 12px); }
+  .nav-rail::after{ bottom:-12px; background:radial-gradient(circle at 0 100%, transparent 11.5px, var(--rail-bg) 12px); }
   .nav-label{
+    all:unset; box-sizing:border-box; cursor:pointer;
+    display:flex; align-items:center; justify-content:space-between; gap:6px;
     font-size:10.5px; letter-spacing:.12em; text-transform:uppercase;
     color:rgba(255,255,255,.32); padding:14px 12px 6px;
-    font-weight:600; white-space:nowrap; overflow:hidden; transition:opacity .12s;
+    font-weight:600; white-space:nowrap; overflow:hidden; transition:opacity .12s, color .12s;
   }
-  .sidebar.collapsed .nav-label{ opacity:0; height:0; padding:0; }
+  .nav-label:hover{ color:rgba(255,255,255,.6); }
+  .nav-label:focus-visible{ outline:2px solid var(--gold); outline-offset:-2px; border-radius:6px; }
+  .nav-label .chev{ width:11px; height:11px; transition:transform .2s; opacity:.7; flex-shrink:0; }
+  .nav-label.closed .chev{ transform:rotate(-90deg); }
+  .nav-label.static{ cursor:default; }
+  .nav-label.static:hover{ color:rgba(255,255,255,.32); }
+  .sidebar.collapsed .nav-label{ opacity:0; height:0; padding:0; pointer-events:none; }
+  .nav-count{
+    margin-left:auto; font-family:'IBM Plex Mono',monospace; font-size:10.5px; font-weight:600;
+    color:rgba(255,255,255,.45); padding-left:6px;
+  }
+  .nav-count.alert{ color:#fff; background:var(--red); border-radius:9px; padding:1px 7px; font-family:'Inter',sans-serif; font-weight:700; }
+  .nav button.active .nav-count{ color:var(--ink-soft); }
+  .nav button.active .nav-count.alert{ color:#fff; }
+  .sidebar.collapsed .nav-count{ display:none; }
+  .nav button.sub{ padding-left:22px; font-size:13px; }
+  .nav button.sub .ic{ width:24px; height:24px; padding:5px; }
+  .sidebar.collapsed .nav button.sub{ padding-left:10px; }
   .nav button{
     all:unset; box-sizing:border-box; cursor:pointer;
     display:flex; align-items:center; gap:10px;
@@ -140,7 +283,8 @@
     position:relative; z-index:1; white-space:nowrap; overflow:hidden;
   }
   .nav button:hover{ background:rgba(255,255,255,.06); color:#fff; }
-  .nav button.active{ background:transparent; color:#fff; font-weight:600; }
+  .nav button.active{ background:transparent; color:var(--navy-900); font-weight:600; }
+  .nav button.active:hover{ background:transparent; color:var(--navy-900); }
   .nav button .ic{
     width:28px; height:28px; padding:6px; box-sizing:border-box; flex-shrink:0;
     border-radius:8px; background:rgba(255,255,255,.07); opacity:1;
@@ -375,6 +519,8 @@
   }
   .icon-btn:hover{ background:var(--paper-line); color:var(--ink); }
   .icon-btn.danger:hover{ background:var(--red-soft); color:var(--red); }
+  .icon-btn.ok{ color:var(--green); }
+  .icon-btn.ok:hover{ background:var(--green-soft, #e3f5ee); color:var(--green); }
   .empty-state{ text-align:center; padding:50px 20px; color:var(--ink-soft); }
   .empty-state .glyph{ font-size:30px; margin-bottom:10px; }
   .empty-state .t{ font-weight:600; color:var(--ink); font-size:14px; margin-bottom:4px; }
@@ -672,7 +818,9 @@
       box-shadow:0 0 40px rgba(0,0,0,.35);
     }
     .sidebar.mobile-open{ transform:translateX(0); }
-    .sidebar.collapsed{ width:250px; }
+    .sidebar.collapsed{ width:288px; }
+    .sidebar.collapsed .nav-label{ opacity:1; height:auto; padding:14px 12px 6px; pointer-events:auto; }
+    .sidebar.collapsed .nav-count{ display:inline; }
     .sidebar.collapsed .sidebar-logo img{ max-width:180px; }
     .sidebar.collapsed .sidebar-tag{ opacity:1; height:auto; margin-top:10px; }
     .sidebar.collapsed .nav-label{ opacity:1; height:auto; padding:14px 12px 6px; }
@@ -2080,7 +2228,7 @@ let acessosLog = [];
 let acessosCarregando = false;
 let acessosCarregado = false;
 let reportType = "dre"; // dre | receitas | despesas | fluxo
-let filters = { tipo:"todos", periodo:"all", contaId:"all", dataDe:"", dataAte:"", busca:"" };
+let filters = { tipo:"todos", status:"todos", periodo:"all", contaId:"all", dataDe:"", dataAte:"", busca:"" };
 let listaLancamentosFiltrada = [];
 let lancamentosPagina = 1;
 const LANCAMENTOS_POR_PAGINA = 50;
@@ -2105,6 +2253,19 @@ let mobileNavOpen = false;
 let settingsMenuOpen = false;
 let sidebarCollapsed = false;
 try{ sidebarCollapsed = localStorage.getItem("nffSidebarCollapsed") === "1"; }catch(e){ /* storage indisponível (ex.: navegação privada) — mantém expandido */ }
+
+// trilho de ações rápidas da sidebar: qual popover está aberto ("add" | "alerts" | "export")
+let railPopover = null;
+let railExportPeriodo = "mes"; // mes | mesAnterior | tri | ano | all
+let railExportFormato = "xlsx"; // xlsx | csv | pdf
+function lerJSONLocal(chave, padrao){
+  try{ const v = JSON.parse(localStorage.getItem(chave)); return v == null ? padrao : v; }catch(e){ return padrao; }
+}
+function gravarJSONLocal(chave, valor){
+  try{ localStorage.setItem(chave, JSON.stringify(valor)); }catch(e){ /* storage indisponível */ }
+}
+let navGruposFechados = lerJSONLocal("nffNavGruposFechados", []);
+let alertasLidos = lerJSONLocal("nffAlertasLidos", []);
 
 const ICONS = {
   dashboard: `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>`,
@@ -2134,6 +2295,18 @@ const ICONS = {
   nextPage: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>`,
   alert: `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 8v5"/><path d="M12 16.5h.01"/><circle cx="12" cy="12" r="9"/></svg>`,
   manual: `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="M9 7h8M9 11h8"/></svg>`,
+  plus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`,
+  bell: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>`,
+  download: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>`,
+  swap: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 8l4-4 4 4"/><path d="M17 20V4M21 16l-4 4-4-4"/></svg>`,
+  chev: `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`,
+  aberto: `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
+  sheet: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M4 9h16M4 15h16M10 3v18"/></svg>`,
+  csv: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>`,
+  pdf: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M8.5 16v-4h1.3a1.3 1.3 0 0 1 0 2.6H8.5"/></svg>`,
+  check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`,
+  warn: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>`,
+  clock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
 };
 
 // modal de confirmação próprio, no lugar do confirm() nativo do navegador —
@@ -2164,7 +2337,7 @@ function confirmarAcao(mensagem, opts){
   });
 }
 
-function setView(v){ currentView = v; editingId = null; editingUserId = null; editingClienteId = null; editingFornecedorId = null; editingContaId = null; editingSaldoInicial = false; mobileNavOpen = false; settingsMenuOpen = false; lancamentosPagina = 1; render(); }
+function setView(v){ currentView = v; editingId = null; editingUserId = null; editingClienteId = null; editingFornecedorId = null; editingContaId = null; editingSaldoInicial = false; mobileNavOpen = false; settingsMenuOpen = false; railPopover = null; lancamentosPagina = 1; render(); }
 
 // fecha o menu de "Dados & backup" ao clicar fora dele — listener único (não reanexado
 // a cada render) porque fica no document, que nunca é substituído pelo innerHTML da UI.
@@ -2226,35 +2399,12 @@ function render(){
   root.innerHTML = `
     <div class="mobile-overlay ${mobileNavOpen?'show':''}" id="mobileOverlay"></div>
     <div class="sidebar ${mobileNavOpen?'mobile-open':''} ${sidebarCollapsed?'collapsed':''}">
+      <div class="sb-main">
       <div class="sidebar-logo">
         <img src="${LOGO_SRC}" alt="NFF Serviços LTDA" />
         <div class="sidebar-tag">Painel Financeiro</div>
       </div>
-      <div class="nav">
-        <div class="nav-rail" id="navRail"></div>
-        <div class="nav-label">Visão Geral</div>
-        ${navBtn("dashboard","dashboard","Dashboard")}
-        <div class="nav-label">Lançamentos</div>
-        ${podeEditar() ? navBtn("nova-receita","receita","Nova Receita") : ""}
-        ${podeEditar() ? navBtn("nova-despesa","despesa","Nova Despesa") : ""}
-        ${navBtn("lancamentos","lista","Todos os Lançamentos")}
-        <div class="nav-label">Relatórios</div>
-        ${navBtn("relatorios","dre","Relatórios")}
-        <div class="nav-label">Análise</div>
-        ${navBtn("analise","analise","Análise")}
-        ${navBtn("analise-gerencial","gerencial","Análise Gerencial")}
-        ${authUser && authUser.email === ADMIN_EMAIL ? navBtn("acessos","acessos","Controle de Acesso") : ""}
-        <div class="nav-label">Bancos</div>
-        ${navBtn("conciliacao","conciliacao","Conciliação Bancária")}
-        <div class="nav-label">Cadastros</div>
-        ${navBtn("classificacoes","tags","Classificações")}
-        ${navBtn("pagamentos","banco","Bancos e Pagamentos")}
-        ${navBtn("clientes","clientes","Clientes")}
-        ${navBtn("fornecedores","fornecedores","Fornecedores")}
-        ${podeGerenciarUsuarios() ? navBtn("usuarios","usuarios","Usuários") : ""}
-        <div class="nav-label">Ajuda</div>
-        ${navBtn("manual","manual","Manual do Usuário")}
-      </div>
+      ${sidebarNav()}
       ${sidebarSaldoWidget()}
       <div class="sidebar-foot">
         ${!podeEditar() ? `<div class="readonly-tag">👁 Somente leitura</div>` : ""}
@@ -2284,7 +2434,10 @@ function render(){
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
       </div>
+      </div>
+      ${sidebarRail()}
     </div>
+    ${railPopoverHtml()}
     <div class="main">
       ${topbar()}
       <div class="content">${syncError ? `<div class="banner err-banner no-print">${syncError}</div>` : ""}${banner ? `<div class="banner ok no-print">${banner}</div>` : ""}${viewContent()}</div>
@@ -2463,9 +2616,461 @@ function attachAuthHandlers(){
   }
 }
 
-function navBtn(view, icon, label){
-  const active = currentView === view ? "active" : "";
-  return `<button class="${active}" data-nav="${view}">${ICONS[icon]}<span>${label}</span></button>`;
+function navBtn(view, icon, label, extra){
+  extra = extra || {};
+  const ativo = extra.active !== undefined ? extra.active : currentView === view;
+  const contador = extra.count != null && extra.count !== "" ? `<span class="nav-count ${extra.alert?"alert":""}">${extra.count}</span>` : "";
+  const attrs = extra.attrs || `data-nav="${view}"`;
+  return `<button class="${ativo?"active":""} ${extra.cls||""}" ${attrs} title="${label}"${ativo?' aria-current="page"':""}>${ICONS[icon]}<span>${label}</span>${contador}</button>`;
+}
+
+// grupo do menu com título clicável (recolhe/expande; o estado fica salvo no
+// navegador). Um grupo que contém a tela aberta nunca fica fechado, pra o item
+// ativo não sumir; com a sidebar recolhida (só ícones) todos ficam abertos.
+function navGrupo(id, rotulo, views, itensHtml, opts){
+  const estatico = !!(opts && opts.estatico);
+  const contemAtivo = views.includes(currentView);
+  const fechado = !estatico && !sidebarCollapsed && !contemAtivo && navGruposFechados.includes(id);
+  const cabecalho = estatico
+    ? `<div class="nav-label static">${rotulo}</div>`
+    : `<div class="nav-label ${fechado?"closed":""}" role="button" tabindex="0" data-nav-group="${id}" aria-expanded="${!fechado}"><span>${rotulo}</span>${ICONS.chev}</div>`;
+  return cabecalho + (fechado ? "" : itensHtml);
+}
+
+function sidebarNav(){
+  const emAberto = state.lancamentos.filter(l=>l.status==="Pendente" || l.status==="Atrasado");
+  const temAtrasado = emAberto.some(l=>l.status==="Atrasado");
+  const naLista = currentView === "lancamentos" && !editingId;
+  const lancItens =
+    (podeEditar() ? navBtn("nova-receita","receita","Nova Receita") : "") +
+    (podeEditar() ? navBtn("nova-despesa","despesa","Nova Despesa") : "") +
+    navBtn("lancamentos","lista","Todos os Lançamentos", { attrs:'data-nav-lanc="todos"', active: currentView==="lancamentos" && filters.status!=="aberto" }) +
+    navBtn("lancamentos","aberto","Em aberto", { attrs:'data-nav-lanc="aberto"', cls:"sub", active: naLista && filters.status==="aberto", count: emAberto.length || "", alert: temAtrasado });
+  const analiseItens =
+    navBtn("analise","analise","Análise") +
+    navBtn("analise-gerencial","gerencial","Análise Gerencial") +
+    (authUser && authUser.email === ADMIN_EMAIL ? navBtn("acessos","acessos","Controle de Acesso") : "");
+  const cadastroItens =
+    navBtn("classificacoes","tags","Classificações") +
+    navBtn("pagamentos","banco","Bancos e Pagamentos") +
+    navBtn("clientes","clientes","Clientes") +
+    navBtn("fornecedores","fornecedores","Fornecedores") +
+    (podeGerenciarUsuarios() ? navBtn("usuarios","usuarios","Usuários") : "");
+  return `
+    <div class="nav">
+      <div class="nav-rail" id="navRail"></div>
+      ${navGrupo("geral","Visão Geral",["dashboard"], navBtn("dashboard","dashboard","Dashboard"), {estatico:true})}
+      ${navGrupo("lancamentos","Lançamentos",["nova-receita","nova-despesa","lancamentos"], lancItens)}
+      ${navGrupo("relatorios","Relatórios",["relatorios"], navBtn("relatorios","dre","Relatórios"), {estatico:true})}
+      ${navGrupo("analise","Análise",["analise","analise-gerencial","acessos"], analiseItens)}
+      ${navGrupo("bancos","Bancos",["conciliacao"], navBtn("conciliacao","conciliacao","Conciliação Bancária"), {estatico:true})}
+      ${navGrupo("cadastros","Cadastros",["classificacoes","pagamentos","clientes","fornecedores","usuarios"], cadastroItens)}
+      ${navGrupo("ajuda","Ajuda",["manual"], navBtn("manual","manual","Manual do Usuário"), {estatico:true})}
+    </div>
+  `;
+}
+
+/* ---------- trilho de ações rápidas (adicionar · conciliar · alertas · exportar) ---------- */
+function diasAte(dataISO){
+  const [y,m,d] = (dataISO||"").split("-").map(Number);
+  if(!y) return 0;
+  const alvo = new Date(y, m-1, d);
+  const hoje = new Date(); hoje.setHours(0,0,0,0);
+  return Math.round((alvo - hoje) / 86400000);
+}
+function coletarAlertas(){
+  const out = [];
+  if(syncError) out.push({ id:"sync", nivel:"erro", titulo:"Sem sincronização", sub:"Suas alterações podem não estar sendo salvas" });
+  const tipoTxt = l => l.tipo === "receita" ? "A receber" : "A pagar";
+  const titulo = l => l.descricao || catName(l.tipo, l.categoriaId) || "Lançamento";
+  state.lancamentos
+    .filter(l=>l.status === "Atrasado")
+    .sort((a,b)=> a.data.localeCompare(b.data))
+    .forEach(l=>{
+      const d = diasAte(l.data);
+      out.push({ id:"at:"+l.id, nivel:"atrasado", lanc:l, titulo:titulo(l), sub:`${tipoTxt(l)} · atrasado${d<0 ? ` há ${-d} dia${d===-1?"":"s"}` : ""}` });
+    });
+  state.lancamentos
+    .filter(l=>l.status === "Pendente" && diasAte(l.data) <= 7)
+    .sort((a,b)=> a.data.localeCompare(b.data))
+    .forEach(l=>{
+      const d = diasAte(l.data);
+      const quando = d < 0 ? `venceu há ${-d} dia${d===-1?"":"s"}` : d === 0 ? "vence hoje" : d === 1 ? "vence amanhã" : `vence em ${d} dias`;
+      out.push({ id:"pe:"+l.id+":"+l.data, nivel: d <= 0 ? "atrasado" : "vence", lanc:l, titulo:titulo(l), sub:`${tipoTxt(l)} · ${quando}` });
+    });
+  return out;
+}
+function tituloDaView(v){
+  const titulos = {
+    dashboard:"Dashboard", "nova-receita":"Nova Receita", "nova-despesa":"Nova Despesa", lancamentos:"Lançamentos",
+    classificacoes:"Classificações", pagamentos:"Bancos e Pagamentos", clientes:"Clientes", fornecedores:"Fornecedores",
+    usuarios:"Usuários", relatorios:"Relatórios", analise:"Análise", "analise-gerencial":"Análise Gerencial",
+    acessos:"Controle de Acesso", conciliacao:"Conciliação", manual:"Manual",
+  };
+  if(v === "lancamentos" && filters.status === "aberto") return "Em aberto";
+  return titulos[v] || "";
+}
+function railBtn(kind, icon, label, cls, badge){
+  return `<button type="button" class="rail-btn ${cls||""} ${railPopover===kind?"open":""}" id="railBtn-${kind}" data-rail="${kind}" title="${label}" aria-label="${label}" aria-haspopup="dialog" aria-expanded="${railPopover===kind}">${ICONS[icon]}${badge ? `<span class="rail-badge">${badge > 9 ? "9+" : badge}</span>` : ""}</button>`;
+}
+function sidebarRail(){
+  const alertas = coletarAlertas();
+  const naoLidos = alertas.filter(a=>!alertasLidos.includes(a.id)).length;
+  return `
+    <aside class="sb-rail" aria-label="Ações rápidas">
+      ${podeEditar() ? railBtn("add","plus","Adicionar (atalho N)","primary") : ""}
+      <button type="button" class="rail-btn ${currentView==="conciliacao"?"open":""}" data-nav="conciliacao" title="Conciliação bancária" aria-label="Conciliação bancária">${ICONS.swap}</button>
+      <div class="rail-sep"></div>
+      ${railBtn("alerts","bell", naoLidos ? `Alertas (${naoLidos} novo${naoLidos>1?"s":""})` : "Alertas", "", naoLidos)}
+      ${railBtn("export","download","Exportar relatório")}
+      <div class="rail-label" aria-hidden="true">${tituloDaView(currentView)}</div>
+    </aside>
+  `;
+}
+function railAddHtml(){
+  const item = (view, cor, icon, t, s, kbd) => `
+    <button type="button" class="rp-item" data-rail-go="${view}">
+      <span class="rp-ic ${cor}">${ICONS[icon]}</span>
+      <span class="rp-txt"><span class="rp-t" style="display:block">${t}</span><span class="rp-s" style="display:block">${s}</span></span>
+      ${kbd ? `<span class="rp-kbd">${kbd}</span>` : ""}
+    </button>`;
+  return `
+    <div class="rp-head"><span class="rp-title">Adicionar rápido</span></div>
+    ${item("nova-receita","green","receita","Nova receita","Entrada de dinheiro","R")}
+    ${item("nova-despesa","red","despesa","Nova despesa","Saída de dinheiro","D")}
+    ${item("conciliacao","blue","swap","Conciliar extrato","Conferir saldo por conta","")}
+    ${item("clientes","gold","clientes","Cadastrar cliente","CPF ou CNPJ","")}
+    ${item("fornecedores","gray","fornecedores","Cadastrar fornecedor","CPF ou CNPJ","")}
+  `;
+}
+function railAlertsHtml(){
+  const alertas = coletarAlertas();
+  const naoLidos = alertas.filter(a=>!alertasLidos.includes(a.id)).length;
+  const emAberto = state.lancamentos.filter(l=>l.status==="Pendente" || l.status==="Atrasado").length;
+  const visiveis = alertas.slice(0, 6);
+  const linhas = visiveis.map(a=>{
+    const cor = a.nivel === "vence" ? "gold" : "red";
+    const icone = a.nivel === "vence" ? "clock" : "warn";
+    const l = a.lanc;
+    const valor = l ? `<span class="rp-val ${l.tipo==="receita"?"green":"red"}">${l.tipo==="receita"?"+":"−"} ${fmtMoney(Number(l.valor)||0)}</span>` : "";
+    const pagar = l && podeEditar() ? `<button type="button" class="rp-pay" data-pagar="${l.id}" title="Marcar como ${l.tipo==="receita"?"recebido":"pago"}">${l.tipo==="receita"?"Recebido":"Pago"}</button>` : "";
+    return `
+      <div class="rp-item" role="button" tabindex="0" data-alerta="${a.id}" ${l?`data-alerta-lanc="${l.id}"`:""}>
+        ${alertasLidos.includes(a.id) ? "" : `<span class="rp-unread" aria-label="não lido"></span>`}
+        <span class="rp-ic ${cor}">${ICONS[icone]}</span>
+        <span class="rp-txt"><span class="rp-t" style="display:block" title="${escapeHtml(a.titulo)}">${escapeHtml(a.titulo)}</span><span class="rp-s" style="display:block">${a.sub}</span></span>
+        ${valor || pagar ? `<span class="rp-side">${valor}${pagar}</span>` : ""}
+      </div>`;
+  }).join("");
+  return `
+    <div class="rp-head"><span class="rp-title">Alertas</span>${naoLidos ? `<span class="rp-pill">${naoLidos} novo${naoLidos>1?"s":""}</span>` : ""}</div>
+    ${alertas.length ? linhas : `<div class="rp-empty"><b>✓</b>Tudo em dia. Nenhum lançamento atrasado ou vencendo nos próximos 7 dias.</div>`}
+    ${alertas.length > visiveis.length ? `<div class="rp-s" style="padding:4px 8px 0;">+ ${alertas.length - visiveis.length} alerta(s)</div>` : ""}
+    <div class="rp-foot">
+      ${naoLidos ? `<button type="button" class="rp-link" id="railMarcarLidos">Marcar como lidos</button>` : `<span></span>`}
+      ${emAberto ? `<button type="button" class="rp-link" id="railVerAbertos">Ver em aberto (${emAberto}) →</button>` : ""}
+    </div>
+  `;
+}
+function periodoExportacao(chave){
+  const ym = thisMonthYM();
+  if(chave === "mes") return { rotulo: monthLabelFull(ym), slug: ym, filtro: l => l.data.slice(0,7) === ym };
+  if(chave === "mesAnterior"){ const a = mesAnterior(ym); return { rotulo: monthLabelFull(a), slug: a, filtro: l => l.data.slice(0,7) === a }; }
+  if(chave === "tri"){
+    const m1 = mesAnterior(ym), m2 = mesAnterior(m1);
+    const meses = new Set([ym, m1, m2]);
+    return { rotulo: `${monthLabel(m2)} a ${monthLabel(ym)}`, slug: `${m2}-a-${ym}`, filtro: l => meses.has(l.data.slice(0,7)) };
+  }
+  if(chave === "ano"){ const y = ym.slice(0,4); return { rotulo: `Ano de ${y}`, slug: y, filtro: l => l.data.slice(0,4) === y }; }
+  return { rotulo: "Todo o período", slug: "completo", filtro: () => true };
+}
+function lancamentosDoPeriodoExport(){
+  const p = periodoExportacao(railExportPeriodo);
+  return state.lancamentos.filter(p.filtro).sort((a,b)=> a.data.localeCompare(b.data) || a.id.localeCompare(b.id));
+}
+function railExportHtml(){
+  const lista = lancamentosDoPeriodoExport();
+  const { totalR, totalD } = resumoFinanceiro(lista);
+  const opcoesPeriodo = [["mes","Mês atual"],["mesAnterior","Mês anterior"],["tri","Últimos 3 meses"],["ano","Este ano"],["all","Todo o período"]];
+  const fmt = (val, cor, icon, t, s) => `
+    <label class="rp-opt">
+      <input type="radio" name="railExpFmt" value="${val}" ${railExportFormato===val?"checked":""} />
+      <span class="rp-ic ${cor}">${ICONS[icon]}</span>
+      <span class="rp-txt"><span class="rp-t" style="display:block">${t}</span><span class="rp-s" style="display:block">${s}</span></span>
+      <span class="rp-radio"></span>
+    </label>`;
+  return `
+    <div class="rp-head"><span class="rp-title">Exportar relatório</span></div>
+    <div class="rp-field">
+      <label for="railExpPeriodo">Período (pela data do lançamento)</label>
+      <select id="railExpPeriodo">${opcoesPeriodo.map(([v,t])=>`<option value="${v}" ${railExportPeriodo===v?"selected":""}>${t}</option>`).join("")}</select>
+    </div>
+    ${fmt("xlsx","green","sheet","Planilha Excel",".xlsx com todos os campos")}
+    ${fmt("csv","blue","csv","Arquivo CSV","Abre em qualquer planilha")}
+    ${fmt("pdf","red","pdf","Extrato em PDF","Imprimir ou salvar como PDF")}
+    <div class="rp-sum">
+      <span>${lista.length} lançamento(s)</span>
+      <span><b style="color:#6fe3bc">+ R$ ${fmtMoney(totalR)}</b>&nbsp;&nbsp;<b style="color:#f3a3a3">− R$ ${fmtMoney(totalD)}</b></span>
+    </div>
+    <button type="button" class="rp-cta" id="railExportBaixar" ${lista.length ? "" : "disabled style=\"opacity:.5; cursor:not-allowed\""}>${ICONS.download} ${railExportFormato==="pdf" ? "Gerar extrato" : "Baixar"}</button>
+  `;
+}
+function railPopoverHtml(){
+  if(!railPopover) return "";
+  const corpo = railPopover === "add" ? railAddHtml() : railPopover === "alerts" ? railAlertsHtml() : railPopover === "export" ? railExportHtml() : "";
+  const rotulo = railPopover === "add" ? "Adicionar rápido" : railPopover === "alerts" ? "Alertas" : "Exportar relatório";
+  return `<div class="rail-pop ${railPopover==="alerts"?"wide":""}" id="railPop" role="dialog" aria-label="${rotulo}" style="visibility:hidden">${corpo}</div>`;
+}
+function posicionarRailPop(){
+  const pop = document.getElementById("railPop");
+  if(!pop) return;
+  const btn = document.getElementById("railBtn-" + railPopover);
+  if(!btn){ pop.style.visibility = "visible"; return; }
+  const r = btn.getBoundingClientRect();
+  const w = pop.offsetWidth, h = pop.offsetHeight;
+  let left = r.right + 12, top = r.top - 10;
+  if(left + w > window.innerWidth - 10) left = Math.max(10, window.innerWidth - w - 10);
+  if(top + h > window.innerHeight - 10) top = Math.max(10, window.innerHeight - h - 10);
+  pop.style.left = left + "px";
+  pop.style.top = top + "px";
+  pop.style.visibility = "visible";
+}
+
+// linhas de exportação de lançamentos (mesmas colunas do "Exportar Excel" da tela de lançamentos)
+const COLUNAS_EXPORT_LANCAMENTOS = ["Tipo","Data","Competência","Descrição","Classificação","Sub-Classificação","Cliente/Fornecedor","Valor","Banco","Conta","Tipo de Transação","Status","Tipo de Lançamento","Tipo Despesas","Observações"];
+function linhaExportLancamento(l){
+  const conta = state.contasBancarias.find(c=>c.id===l.contaId);
+  return [
+    l.tipo === "receita" ? "Receita" : "Despesa",
+    fmtDate(l.data),
+    l.competencia ? monthLabel(l.competencia) : "",
+    l.descricao || "",
+    catName(l.tipo, l.categoriaId),
+    l.subClassificacao || "",
+    l.parte || "",
+    Number(l.valor)||0,
+    bancoNomeById(l.bancoId) || "",
+    conta ? (conta.numero||"") : "",
+    tipoTransacaoName(l.tipoTransacaoId),
+    l.status || "",
+    l.tipoLancamento || "Realizado",
+    l.tipoResultado || "Resultado",
+    l.obs || "",
+  ];
+}
+function baixarArquivo(conteudo, tipo, nome){
+  const blob = conteudo instanceof Blob ? conteudo : new Blob([conteudo], {type:tipo});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = nome;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 1500);
+}
+function extratoPdfHTML(lista, rotuloPeriodo){
+  const { totalR, totalD, saldo } = resumoFinanceiro(lista);
+  const esc = escapeHtml;
+  const emissao = new Date().toLocaleString("pt-BR");
+  const linhas = lista.map(l=>`
+    <tr>
+      <td class="mono">${fmtDate(l.data)}</td>
+      <td>${esc(l.descricao||"")}${l.parte?`<div class="sub">${esc(l.parte)}</div>`:""}</td>
+      <td>${esc(catName(l.tipo,l.categoriaId))}</td>
+      <td>${esc(l.status||"")}</td>
+      <td class="mono val ${l.tipo==="receita"?"r":"d"}">${l.tipo==="receita"?"+":"−"} R$ ${fmtMoney(Number(l.valor)||0)}</td>
+    </tr>`).join("");
+  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Extrato — ${esc(rotuloPeriodo)}</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Inter,Arial,sans-serif;color:#182338;padding:32px 36px;font-size:12px}
+  header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #12203b;padding-bottom:14px;margin-bottom:18px}
+  header img{width:120px}
+  h1{font-size:19px;margin-bottom:3px} .muted{color:#5b6576;font-size:11px}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+  .card{border:1px solid #e4e7ec;border-radius:10px;padding:10px 12px}
+  .card .l{font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:#5b6576;font-weight:700}
+  .card .v{font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:600;margin-top:3px}
+  table{width:100%;border-collapse:collapse}
+  th{text-align:left;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#5b6576;border-bottom:1px solid #12203b;padding:7px 6px}
+  td{padding:7px 6px;border-bottom:1px solid #eef0f3;vertical-align:top}
+  .sub{font-size:10px;color:#5b6576;margin-top:1px}
+  .mono{font-family:'IBM Plex Mono',monospace;white-space:nowrap}
+  .val{text-align:right} th:last-child{text-align:right}
+  .r{color:#1c8f6f} .d{color:#c94c4c}
+  footer{margin-top:18px;display:flex;justify-content:space-between;color:#5b6576;font-size:10px}
+  tr{break-inside:avoid}
+</style></head><body>
+<header>
+  <div><h1>Extrato de lançamentos</h1><div class="muted">${esc(rotuloPeriodo)} · ${lista.length} lançamento(s)</div></div>
+  <img src="${LOGO_DARK_SRC}" alt="NFF Serviços LTDA">
+</header>
+<div class="cards">
+  <div class="card"><div class="l">Receitas</div><div class="v r">R$ ${fmtMoney(totalR)}</div></div>
+  <div class="card"><div class="l">Despesas</div><div class="v d">R$ ${fmtMoney(totalD)}</div></div>
+  <div class="card"><div class="l">Saldo</div><div class="v ${saldo>=0?"r":"d"}">R$ ${fmtMoney(saldo)}</div></div>
+</div>
+<table>
+  <thead><tr><th>Data</th><th>Descrição</th><th>Classificação</th><th>Status</th><th>Valor</th></tr></thead>
+  <tbody>${linhas}</tbody>
+</table>
+<footer><span>NFF Serviços LTDA · Documento gerado pelo sistema NFF Financeiro</span><span>Emitido em ${emissao}</span></footer>
+<script>window.onload = function(){ window.print(); };<\/script>
+</body></html>`;
+}
+function exportarPeloTrilho(){
+  const lista = lancamentosDoPeriodoExport();
+  if(!lista.length){ mostrarBanner("Não há lançamentos nesse período para exportar."); return; }
+  const p = periodoExportacao(railExportPeriodo);
+  if(railExportFormato === "pdf"){
+    const janela = window.open("", "_blank");
+    if(!janela){ alert("Não foi possível abrir a janela de impressão. Verifique se o bloqueador de pop-ups do navegador está desativado para este site."); return; }
+    janela.document.write(extratoPdfHTML(lista, p.rotulo));
+    janela.document.close();
+    return;
+  }
+  const linhas = lista.map(linhaExportLancamento);
+  if(railExportFormato === "csv"){
+    // ";" e vírgula decimal: é o que o Excel em português abre direto, sem assistente de importação
+    const celula = v => {
+      if(typeof v === "number") return v.toFixed(2).replace(".", ",");
+      const t = String(v ?? "");
+      return /[";\n\r]/.test(t) ? `"${t.replace(/"/g,'""')}"` : t;
+    };
+    const csv = [COLUNAS_EXPORT_LANCAMENTOS, ...linhas].map(r=>r.map(celula).join(";")).join("\r\n");
+    baixarArquivo("\uFEFF" + csv, "text/csv;charset=utf-8", `nff-lancamentos-${p.slug}.csv`);
+    return;
+  }
+  if(typeof XLSX === "undefined"){
+    alert("Não foi possível carregar o gerador de planilhas. Verifique sua conexão com a internet e tente novamente.");
+    return;
+  }
+  const ws = XLSX.utils.aoa_to_sheet([COLUNAS_EXPORT_LANCAMENTOS, ...linhas]);
+  ws["!cols"] = COLUNAS_EXPORT_LANCAMENTOS.map(()=>({wch:20}));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Lançamentos");
+  XLSX.writeFile(wb, `nff-lancamentos-${p.slug}.xlsx`);
+}
+async function marcarLancamentoComoPago(id){
+  const idx = state.lancamentos.findIndex(l=>l.id===id);
+  if(idx < 0) return;
+  const l = state.lancamentos[idx];
+  const acao = l.tipo === "receita" ? "recebido" : "pago";
+  if(!(await confirmarAcao(`Marcar "${l.descricao || "lançamento"}" (R$ ${fmtMoney(Number(l.valor)||0)}) como ${acao}?`, {destrutivo:false, confirmLabel:`Marcar como ${acao}`}))) return;
+  const atualizado = Object.assign({}, l, { status:"Pago" });
+  state.lancamentos[idx] = atualizado;
+  await salvarLancamento(atualizado);
+  mostrarBanner(`Lançamento marcado como ${acao}.`);
+  render();
+}
+function abrirRailPopover(kind){
+  railPopover = railPopover === kind ? null : kind;
+  railPopoverAnimar = !!railPopover;
+  settingsMenuOpen = false;
+  render();
+  const pop = document.getElementById("railPop");
+  if(pop){
+    const primeiro = pop.querySelector("button:not([disabled]), [tabindex='0'], select, input");
+    if(primeiro) primeiro.focus({preventScroll:true});
+  }
+}
+let railPopoverAnimar = false;
+// listener único no document (o document nunca é substituído pelo innerHTML):
+// fecha o popover ao clicar fora e trata os atalhos de teclado globais
+let railDocListenersLigados = false;
+function ligarListenersDoTrilho(){
+  if(railDocListenersLigados) return;
+  railDocListenersLigados = true;
+  document.addEventListener("click", ()=>{
+    if(!railPopover) return;
+    railPopover = null;
+    render();
+  });
+  window.addEventListener("resize", posicionarRailPop);
+  document.addEventListener("keydown", e=>{
+    if(!authUser) return;
+    const alvo = e.target;
+    const digitando = alvo && (alvo.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName));
+    if(e.key === "Escape" && railPopover){
+      const voltar = railPopover;
+      railPopover = null; render();
+      const b = document.getElementById("railBtn-" + voltar); if(b) b.focus({preventScroll:true});
+      return;
+    }
+    if(digitando || e.ctrlKey || e.metaKey || e.altKey) return;
+    if(document.getElementById("confirmOverlay")) return;
+    const k = e.key.toLowerCase();
+    if(k === "n" && podeEditar()){ e.preventDefault(); abrirRailPopover("add"); }
+    else if(k === "[" ){ e.preventDefault(); sidebarCollapsed = !sidebarCollapsed; try{ localStorage.setItem("nffSidebarCollapsed", sidebarCollapsed ? "1" : "0"); }catch(_){} render(); }
+    else if(railPopover === "add" && (k === "r" || k === "d")){ e.preventDefault(); setView(k === "r" ? "nova-receita" : "nova-despesa"); }
+  });
+}
+function ligarHandlersDoTrilho(){
+  ligarListenersDoTrilho();
+  document.querySelectorAll("[data-rail]").forEach(b=>{
+    b.addEventListener("click", e=>{ e.stopPropagation(); abrirRailPopover(b.getAttribute("data-rail")); });
+  });
+  document.querySelectorAll("[data-nav-group]").forEach(g=>{
+    const alternar = ()=>{
+      const id = g.getAttribute("data-nav-group");
+      navGruposFechados = navGruposFechados.includes(id) ? navGruposFechados.filter(x=>x!==id) : [...navGruposFechados, id];
+      gravarJSONLocal("nffNavGruposFechados", navGruposFechados);
+      navRailTop = null;
+      render();
+      const de_novo = document.querySelector(`[data-nav-group="${id}"]`); if(de_novo) de_novo.focus({preventScroll:true});
+    };
+    g.addEventListener("click", alternar);
+    g.addEventListener("keydown", e=>{ if(e.key === "Enter" || e.key === " "){ e.preventDefault(); alternar(); } });
+  });
+  document.querySelectorAll("[data-nav-lanc]").forEach(b=>{
+    b.addEventListener("click", ()=>{ filters.status = b.getAttribute("data-nav-lanc") === "aberto" ? "aberto" : "todos"; setView("lancamentos"); });
+  });
+
+  const pop = document.getElementById("railPop");
+  if(!pop) return;
+  if(railPopoverAnimar) railPopoverAnimar = false; else pop.style.animation = "none";
+  pop.addEventListener("click", e=> e.stopPropagation());
+  posicionarRailPop();
+
+  pop.querySelectorAll("[data-rail-go]").forEach(b=>{
+    b.addEventListener("click", ()=> setView(b.getAttribute("data-rail-go")));
+  });
+  const marcar = document.getElementById("railMarcarLidos");
+  if(marcar) marcar.addEventListener("click", ()=>{
+    alertasLidos = coletarAlertas().map(a=>a.id);
+    gravarJSONLocal("nffAlertasLidos", alertasLidos);
+    render();
+  });
+  const verAbertos = document.getElementById("railVerAbertos");
+  if(verAbertos) verAbertos.addEventListener("click", ()=>{ filters.status = "aberto"; setView("lancamentos"); });
+  pop.querySelectorAll("[data-alerta]").forEach(item=>{
+    const abrir = ()=>{
+      const id = item.getAttribute("data-alerta");
+      const vigentes = new Set(coletarAlertas().map(a=>a.id));
+      alertasLidos = [...new Set([...alertasLidos.filter(x=>vigentes.has(x)), id])];
+      gravarJSONLocal("nffAlertasLidos", alertasLidos);
+      const lancId = item.getAttribute("data-alerta-lanc");
+      if(lancId && podeEditar()){ setView("lancamentos"); editingId = lancId; render(); }
+      else if(lancId){ filters.status = "aberto"; setView("lancamentos"); }
+      else { railPopover = null; render(); }
+    };
+    item.addEventListener("click", abrir);
+    item.addEventListener("keydown", e=>{ if(e.target === item && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); abrir(); } });
+  });
+  pop.querySelectorAll("[data-pagar]").forEach(b=>{
+    b.addEventListener("click", e=>{ e.stopPropagation(); railPopover = null; marcarLancamentoComoPago(b.getAttribute("data-pagar")); });
+  });
+  const selPeriodo = document.getElementById("railExpPeriodo");
+  if(selPeriodo) selPeriodo.addEventListener("change", e=>{
+    railExportPeriodo = e.target.value; render();
+    const s = document.getElementById("railExpPeriodo"); if(s) s.focus({preventScroll:true});
+  });
+  pop.querySelectorAll('input[name="railExpFmt"]').forEach(r=>{
+    r.addEventListener("change", e=>{
+      railExportFormato = e.target.value; render();
+      const de_novo = document.querySelector(`input[name="railExpFmt"][value="${railExportFormato}"]`); if(de_novo) de_novo.focus({preventScroll:true});
+    });
+  });
+  const baixar = document.getElementById("railExportBaixar");
+  if(baixar) baixar.addEventListener("click", ()=>{ exportarPeloTrilho(); });
 }
 
 function topbar(){
@@ -2859,7 +3464,7 @@ function dashboardView(acabouDeAbrir){
               <td>${catName(l.tipo, l.categoriaId)}</td>
               <td><span class="tag ${l.tipo}"><span class="bar"></span>${l.tipo==="receita"?"Receita":"Despesa"}</span></td>
               <td>${statusPill(l.status)}</td>
-              <td class="mono" style="text-align:right; color:${l.tipo==="receita"?"var(--green)":"var(--red)"}">
+              <td class="mono" style="text-align:right; white-space:nowrap; color:${l.tipo==="receita"?"var(--green)":"var(--red)"}">
                 ${l.tipo==="receita"?"+":"−"} R$ ${fmtMoney(l.valor)}
               </td>
             </tr>
@@ -2992,6 +3597,8 @@ function lancamentosView(){
 
   let list = [...state.lancamentos];
   if(filters.tipo !== "todos") list = list.filter(l=>l.tipo===filters.tipo);
+  if(filters.status === "aberto") list = list.filter(l=>l.status==="Pendente" || l.status==="Atrasado");
+  else if(filters.status && filters.status !== "todos") list = list.filter(l=>l.status===filters.status);
   if(filters.periodo !== "all") list = list.filter(l=>l.data.slice(0,7)===filters.periodo);
   if(filters.contaId !== "all") list = list.filter(l=>l.contaId===filters.contaId);
   if(filters.dataDe) list = list.filter(l=>l.data >= filters.dataDe);
@@ -3014,6 +3621,7 @@ function lancamentosView(){
   const months = getAvailableMonths();
   const filtroResumo = [
     filters.tipo !== "todos" ? (filters.tipo==="receita"?"Receitas":"Despesas") : null,
+    filters.status === "aberto" ? "em aberto (pendentes e atrasados)" : (filters.status && filters.status !== "todos" ? `status: ${filters.status}` : null),
     filters.periodo !== "all" ? monthLabel(filters.periodo) : null,
     filters.dataDe ? `data de: ${fmtDate(filters.dataDe)}` : null,
     filters.dataAte ? `data até: ${fmtDate(filters.dataAte)}` : null,
@@ -3029,6 +3637,13 @@ function lancamentosView(){
             <option value="todos" ${filters.tipo==="todos"?"selected":""}>Todos os tipos</option>
             <option value="receita" ${filters.tipo==="receita"?"selected":""}>Receitas</option>
             <option value="despesa" ${filters.tipo==="despesa"?"selected":""}>Despesas</option>
+          </select>
+          <select id="fStatus" title="Situação do pagamento">
+            <option value="todos" ${filters.status==="todos"?"selected":""}>Todas as situações</option>
+            <option value="aberto" ${filters.status==="aberto"?"selected":""}>Em aberto</option>
+            <option value="Pago" ${filters.status==="Pago"?"selected":""}>Pago</option>
+            <option value="Pendente" ${filters.status==="Pendente"?"selected":""}>Pendente</option>
+            <option value="Atrasado" ${filters.status==="Atrasado"?"selected":""}>Atrasado</option>
           </select>
           <select id="fPeriodo">
             <option value="all" ${filters.periodo==="all"?"selected":""}>Todo o período</option>
@@ -3079,12 +3694,13 @@ function lancamentosView(){
               <td>${bancoName(l.bancoId)}${l.tipoTransacaoId?`<div style="font-size:11.5px;color:var(--ink-soft);margin-top:2px;">${tipoTransacaoName(l.tipoTransacaoId)}</div>`:""}${l.contaId?`<div style="font-size:11px;color:var(--ink-soft);">${contaLabel(l.contaId)}</div>`:""}</td>
               <td><span class="tag ${l.tipo}"><span class="bar"></span>${l.tipo==="receita"?"Receita":"Despesa"}</span></td>
               <td>${statusPill(l.status)}</td>
-              <td class="mono" style="text-align:right; color:${l.tipo==="receita"?"var(--green)":"var(--red)"}">
+              <td class="mono" style="text-align:right; white-space:nowrap; color:${l.tipo==="receita"?"var(--green)":"var(--red)"}">
                 ${l.tipo==="receita"?"+":"−"} R$ ${fmtMoney(l.valor)}
               </td>
               <td class="no-print">
                 ${podeEditar() ? `
                 <div class="row-actions">
+                  ${l.status==="Pendente" || l.status==="Atrasado" ? `<button class="icon-btn ok" data-quitar="${l.id}" title="Marcar como ${l.tipo==="receita"?"recebido":"pago"}">${ICONS.check}</button>` : ""}
                   ${l.tipo==="despesa" && l.status==="Pago" ? `<button class="icon-btn" data-recibo="${l.id}" title="Imprimir Recibo">${ICONS.recibo}</button>` : ""}
                   <button class="icon-btn" data-edit="${l.id}" title="Editar">${ICONS.edit}</button>
                   <button class="icon-btn danger" data-del="${l.id}" title="Excluir">${ICONS.trash}</button>
@@ -3562,7 +4178,7 @@ function conciliacaoView(){
                 <td>${catName(l.tipo,l.categoriaId)}</td>
                 <td><span class="tag ${l.tipo}"><span class="bar"></span>${l.tipo==="receita"?"Receita":"Despesa"}</span></td>
                 <td>${statusPill(l.status)}</td>
-                <td class="mono" style="text-align:right; color:${l.tipo==="receita"?"var(--green)":"var(--red)"}">
+                <td class="mono" style="text-align:right; white-space:nowrap; color:${l.tipo==="receita"?"var(--green)":"var(--red)"}">
                   ${l.tipo==="receita"?"+":"−"} R$ ${fmtMoney(l.valor)}
                 </td>
                 <td class="mono" style="text-align:right; font-weight:600; color:${saldoCorrente>=0?'var(--green)':'var(--red)'}">R$ ${fmtMoney(saldoCorrente)}</td>
@@ -5159,6 +5775,7 @@ function attachHandlers(){
   });
   posicionarTrilhaNav();
   animarEntradaDashboard();
+  ligarHandlersDoTrilho();
 
   const btnSidebarCollapse = document.getElementById("btnSidebarCollapse");
   if(btnSidebarCollapse) btnSidebarCollapse.addEventListener("click", ()=>{
@@ -5241,27 +5858,8 @@ function attachHandlers(){
       alert("Não há lançamentos no filtro atual para exportar.");
       return;
     }
-    const headers = ["Tipo","Data","Competência","Descrição","Classificação","Sub-Classificação","Cliente/Fornecedor","Valor","Banco","Conta","Tipo de Transação","Status","Tipo de Lançamento","Tipo Despesas","Observações"];
-    const linhas = listaLancamentosFiltrada.map(l=>{
-      const conta = state.contasBancarias.find(c=>c.id===l.contaId);
-      return [
-        l.tipo === "receita" ? "Receita" : "Despesa",
-        fmtDate(l.data),
-        l.competencia ? monthLabel(l.competencia) : "",
-        l.descricao || "",
-        catName(l.tipo, l.categoriaId),
-        l.subClassificacao || "",
-        l.parte || "",
-        Number(l.valor)||0,
-        bancoNomeById(l.bancoId) || "",
-        conta ? (conta.numero||"") : "",
-        tipoTransacaoName(l.tipoTransacaoId),
-        l.status || "",
-        l.tipoLancamento || "Realizado",
-        l.tipoResultado || "Resultado",
-        l.obs || "",
-      ];
-    });
+    const headers = COLUNAS_EXPORT_LANCAMENTOS;
+    const linhas = listaLancamentosFiltrada.map(linhaExportLancamento);
     const ws = XLSX.utils.aoa_to_sheet([headers, ...linhas]);
     ws["!cols"] = headers.map(()=>({wch:20}));
     const wb = XLSX.utils.book_new();
@@ -5646,6 +6244,11 @@ function importSpreadsheet(file){
 
   const fTipo = document.getElementById("fTipo");
   if(fTipo) fTipo.addEventListener("change", e=>{ filters.tipo = e.target.value; lancamentosPagina = 1; render(); });
+  document.querySelectorAll("[data-quitar]").forEach(b=>{
+    b.addEventListener("click", ()=> marcarLancamentoComoPago(b.getAttribute("data-quitar")));
+  });
+  const fStatus = document.getElementById("fStatus");
+  if(fStatus) fStatus.addEventListener("change", e=>{ filters.status = e.target.value; lancamentosPagina = 1; render(); });
   const fPeriodo = document.getElementById("fPeriodo");
   if(fPeriodo) fPeriodo.addEventListener("change", e=>{ filters.periodo = e.target.value; lancamentosPagina = 1; render(); });
   const fConta = document.getElementById("fConta");
